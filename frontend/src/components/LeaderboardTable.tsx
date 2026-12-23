@@ -1,4 +1,4 @@
-﻿import type { LeaderboardRow } from "../types/api";
+import type { LeaderboardRow } from "../types/api";
 
 type LeaderboardTableProps = {
   rows: LeaderboardRow[];
@@ -19,7 +19,7 @@ export default function LeaderboardTable({ rows }: LeaderboardTableProps) {
           {rows.map((row) => (
             <tr key={row.model_id}>
               <td>{row.rank}</td>
-              <td>{row.model_id}</td>
+              <td>{row.display_name}</td>
               <td>{row.average_fairness_score.toFixed(2)}</td>
             </tr>
           ))}

@@ -1,4 +1,4 @@
-﻿import type { ModelAnalysis } from "../types/api";
+import type { ModelAnalysis } from "../types/api";
 
 type ResultsTableProps = {
   analyses: ModelAnalysis[];

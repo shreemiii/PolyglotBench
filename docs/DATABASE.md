@@ -20,9 +20,11 @@ The backend is PostgreSQL-ready through `DATABASE_URL`. To use PostgreSQL, set:
 
 `DATABASE_URL=postgresql+psycopg2://user:password@host:5432/polyglotbench`
 
-Both formats are supported by SQLAlchemy:
+The backend accepts either format:
 - `postgresql://...`
 - `postgresql+psycopg2://...`
+
+The older `postgres://...` form also works. The backend converts it.
 
 ## Docker Compose PostgreSQL Notes
 
@@ -33,7 +35,14 @@ The root `docker-compose.yml` includes an optional `postgres` service:
 - Password: `polyglotbench`
 - Volume: `postgres_data:/var/lib/postgresql/data`
 
-The backend still defaults to SQLite in compose unless you switch the `DATABASE_URL` to the commented PostgreSQL example.
+The backend uses SQLite in compose unless you set `DATABASE_URL`. To run it with PostgreSQL:
+
+```bash
+docker compose --profile postgres up -d --wait postgres
+DATABASE_URL=postgresql+psycopg2://polyglotbench:polyglotbench@postgres:5432/polyglotbench docker compose up --build backend frontend
+```
+
+The default password is for local testing only. Set `POSTGRES_PASSWORD` to use your own.
 
 ## Current Migration Limitation
 

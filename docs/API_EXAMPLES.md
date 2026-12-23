@@ -19,7 +19,7 @@ curl "http://localhost:8000/models"
       "tokenizer_type": "tiktoken",
       "tokenizer_name": "o200k_base",
       "input_price_per_million_tokens": 0.15,
-      "notes": "Baseline-friendly low-cost model."
+      "notes": "Efficient OpenAI model using o200k tokenizer family."
     }
   ]
 }
@@ -48,13 +48,14 @@ curl -X POST "http://localhost:8000/analyze" \
       "display_name": "GPT-4o mini",
       "provider": "OpenAI",
       "language_detected": "en",
-      "token_count": 11,
+      "token_count": 9,
       "word_count": 8,
-      "fertility": 1.375,
+      "character_count_no_spaces": 55,
+      "fertility": 1.125,
       "token_multiplier": 1.0,
       "estimated_attention_cost_multiplier": 1.0,
       "estimated_latency_multiplier": 1.0,
-      "input_cost_estimate_usd": 0.00000165,
+      "input_cost_estimate_usd": 0.00000135,
       "fairness_score": 100.0
     }
   ]
@@ -147,8 +148,8 @@ content-disposition: attachment; filename="polyglotbench_export.csv"
 
 ### Response Body (abbreviated)
 ```csv
-model_id,display_name,provider,token_count,word_count,character_count_no_spaces,fertility,token_multiplier,estimated_attention_cost_multiplier,estimated_latency_multiplier,input_cost_estimate_usd,fairness_score
-gpt-4o-mini,GPT-4o mini,OpenAI,11,8,55,1.3750,1.0000,1.0000,1.0000,0.00000165,100.0000
+model_id,display_name,provider,token_count,word_count,character_count_no_spaces,fertility,token_multiplier,estimated_attention_cost_multiplier,estimated_latency_multiplier,input_cost_estimate_usd,fairness_score,language_detected
+gpt-4o-mini,GPT-4o mini,OpenAI,7,6,52,1.1667,1.0,1.0,1.0,1.05e-06,100.0,en
 ```
 
 ## GET /leaderboard
@@ -160,15 +161,30 @@ curl "http://localhost:8000/leaderboard"
 ### Response (abbreviated)
 ```json
 {
-  "languages": ["English", "Hindi", "Arabic", "Tamil", "Chinese"],
+  "languages": ["English", "Hindi", "Arabic", "Tamil", "Chinese", "Japanese", "Korean", "Spanish", "French", "German"],
   "models": ["gpt-4o-mini", "gpt-4o", "bert-base-multilingual-cased", "xlm-roberta-base"],
+  "baseline_model_id": "gpt-4o-mini",
   "leaderboard": [
     {
       "rank": 1,
+      "model_id": "gpt-4o",
+      "display_name": "GPT-4o",
+      "average_fairness_score": 100.0
+    },
+    {
+      "rank": 1,
       "model_id": "gpt-4o-mini",
-      "average_fairness_score": 87.42
+      "display_name": "GPT-4o mini",
+      "average_fairness_score": 100.0
+    },
+    {
+      "rank": 3,
+      "model_id": "xlm-roberta-base",
+      "display_name": "XLM-RoBERTa Base",
+      "average_fairness_score": 96.4059
     }
-  ]
+  ],
+  "unavailable_models": []
 }
 ```
 
@@ -192,9 +208,9 @@ curl -X POST "http://localhost:8000/submissions/from-analysis" \
   "language_detected": "en",
   "selected_models": ["gpt-4o-mini", "gpt-4o"],
   "baseline_model_id": "gpt-4o-mini",
-  "min_fairness_score": 84.6154,
-  "max_token_multiplier": 1.1818,
-  "created_at": "2026-05-29T12:40:04.884112"
+  "min_fairness_score": 100.0,
+  "max_token_multiplier": 1.0,
+  "created_at": "2026-05-29T12:40:04.884112Z"
 }
 ```
 
@@ -213,10 +229,20 @@ curl "http://localhost:8000/submissions?limit=5"
       "language_detected": "en",
       "selected_models": ["gpt-4o-mini", "gpt-4o"],
       "baseline_model_id": "gpt-4o-mini",
-      "min_fairness_score": 84.6154,
-      "max_token_multiplier": 1.1818,
-      "created_at": "2026-05-29T12:40:04.884112"
+      "min_fairness_score": 100.0,
+      "max_token_multiplier": 1.0,
+      "created_at": "2026-05-29T12:40:04.884112Z"
     }
   ]
 }
 ```
+
+## Errors
+
+Every error has a `detail` field:
+
+| Status | Meaning |
+|---|---|
+| `400` | The request is not valid, for example empty text, text over 20,000 characters, or an unknown model |
+| `422` | A field is missing or has the wrong type. `detail` is a list |
+| `500` | Something failed on the server. `detail` is a general message, and the cause is in the server log |

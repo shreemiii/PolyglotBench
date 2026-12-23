@@ -1,9 +1,13 @@
-﻿import os
+import os
 from pathlib import Path
 
 import pytest
 
-os.environ["DATABASE_URL"] = "sqlite:///./test_polyglotbench.db"
+# TEST_DATABASE_URL lets CI run the same tests on PostgreSQL. The tests drop their
+# tables when they finish, so never point it at a database you want to keep.
+os.environ["DATABASE_URL"] = (
+    os.environ.get("TEST_DATABASE_URL") or "sqlite:///./test_polyglotbench.db"
+)
 
 from app.db import models as db_models
 from app.db.database import Base, engine

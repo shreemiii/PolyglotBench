@@ -1,4 +1,4 @@
-﻿import { useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 
 import { getSubmissions } from "../api/client";
 import type { SubmissionResponse } from "../types/api";

@@ -1,6 +1,16 @@
-﻿# Backend Setup
+# Backend Setup
 
-## 1. Create a virtual environment (Windows PowerShell)
+## 1. Create a virtual environment
+
+macOS or Linux:
+
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Windows PowerShell:
 
 ```powershell
 cd backend
@@ -10,19 +20,26 @@ python -m venv .venv
 
 ## 2. Install dependencies
 
-```powershell
+```bash
 pip install -r requirements.txt
 ```
 
 ## 3. Run the FastAPI server
 
-```powershell
+```bash
 uvicorn app.main:app --reload
+```
+
+Tokenizer files download the first time they are needed. To fetch them all in advance:
+
+```bash
+python -m app.services.tokenizer_service
 ```
 
 ## 4. Run tests
 
-```powershell
+```bash
+pip install -r requirements-dev.txt
 pytest
 ```
 
@@ -30,10 +47,14 @@ pytest
 
 - `GET /`
 - `GET /health`
+- `GET /ready`
 - `GET /models`
 - `POST /analyze`
 - `POST /compare`
 - `POST /export`
+- `GET /leaderboard`
+- `POST /submissions/from-analysis`
+- `GET /submissions`
 
 ## 6. Sample request for `/analyze`
 
@@ -84,12 +105,15 @@ pytest
 
 CSV export can be used by researchers for spreadsheet analysis workflows.
 
-## Current MVP Features
+## Current Features
 
-- `/analyze` supports token count
-- `/analyze` supports fertility
-- `/analyze` supports cost estimate
-- `/analyze` supports fairness score
-- `/analyze` supports estimated latency multiplier
-- Tokenizer caching is implemented
-- No database/frontend yet
+- Token count, fertility, token multiplier, fairness score, and estimated cost and latency
+- Side-by-side comparison of several texts
+- JSON and CSV export
+- Fairness leaderboard, computed once and then cached. A model whose tokenizer fails is listed in `unavailable_models` and is not ranked.
+- Saved analyses in SQLite or PostgreSQL
+
+## Limits
+
+- `MAX_TEXT_LENGTH`: longest accepted text, 20,000 characters by default
+- `MAX_COMPARE_TEXTS`: most texts in one `/compare` request, 50 by default

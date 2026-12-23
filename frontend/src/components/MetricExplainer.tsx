@@ -1,4 +1,4 @@
-﻿export default function MetricExplainer() {
+export default function MetricExplainer() {
   return (
     <section className="panel metric-explainer">
       <h2>Metric Guide</h2>
@@ -7,7 +7,8 @@
       </p>
       <ul>
         <li>
-          <strong>Fertility:</strong> tokens per word for the selected text.
+          <strong>Fertility:</strong> tokens per word. Words are split on spaces, so this is not
+          meaningful for languages written without them, such as Chinese and Japanese.
         </li>
         <li>
           <strong>Token multiplier:</strong> token count relative to the baseline model.

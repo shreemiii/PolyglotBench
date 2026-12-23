@@ -1,4 +1,4 @@
-﻿from app.services.metrics_service import (
+from app.services.metrics_service import (
     calculate_attention_cost_multiplier,
     calculate_fairness_score,
     calculate_fertility,

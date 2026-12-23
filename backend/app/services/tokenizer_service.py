@@ -1,70 +1,98 @@
-﻿import tiktoken
-from transformers import AutoTokenizer
+"""Tokenizer loading and token counting.
 
-from app.core.model_registry import get_model
+Only lightweight tokenizer libraries are used here. Loading the same tokenizers
+through ``transformers`` peaks above 700 MB, which crashes small (512 MB) hosts.
+XLM-R is loaded from its original SentencePiece file because the converted
+``tokenizer.json`` alone needs several hundred megabytes to parse.
+"""
 
-_TIKTOKEN_CACHE: dict[str, object] = {}
-_HF_TOKENIZER_CACHE: dict[str, object] = {}
+from collections.abc import Callable
+from threading import Lock
 
+import sentencepiece
+import tiktoken
+from huggingface_hub import hf_hub_download
+from tokenizers import Tokenizer
 
-def _get_tiktoken_encoding(tokenizer_name: str, model_id: str) -> object:
-    encoding = _TIKTOKEN_CACHE.get(tokenizer_name)
-    if encoding is None:
-        try:
-            encoding = tiktoken.get_encoding(tokenizer_name)
-        except Exception as exc:
-            raise RuntimeError(
-                f"Failed to load tokenizer for model '{model_id}' "
-                f"(tokenizer_name='{tokenizer_name}')."
-            ) from exc
-        _TIKTOKEN_CACHE[tokenizer_name] = encoding
-    return encoding
+from app.core.model_registry import get_model, list_models
 
+TokenCounter = Callable[[str], int]
 
-def _get_hf_tokenizer(tokenizer_name: str, model_id: str) -> object:
-    tokenizer = _HF_TOKENIZER_CACHE.get(tokenizer_name)
-    if tokenizer is None:
-        try:
-            tokenizer = AutoTokenizer.from_pretrained(tokenizer_name)
-        except Exception as exc:
-            raise RuntimeError(
-                f"Failed to load tokenizer for model '{model_id}' "
-                f"(tokenizer_name='{tokenizer_name}')."
-            ) from exc
-        _HF_TOKENIZER_CACHE[tokenizer_name] = tokenizer
-    return tokenizer
+_COUNTER_CACHE: dict[tuple[str, str], TokenCounter] = {}
+# Requests run in a thread pool. Without the lock, simultaneous first requests
+# would each load their own copy of a tokenizer and multiply peak memory.
+_LOAD_LOCK = Lock()
 
 
-def tokenize_text(text: str, model_id: str) -> list[str]:
+def _load_tiktoken(tokenizer_name: str) -> TokenCounter:
+    encoding = tiktoken.get_encoding(tokenizer_name)
+    # disallowed_special=() treats strings such as "<|endoftext|>" as plain text
+    # instead of raising an error.
+    return lambda text: len(encoding.encode(text, disallowed_special=()))
+
+
+def _load_huggingface(tokenizer_name: str) -> TokenCounter:
+    tokenizer = Tokenizer.from_pretrained(tokenizer_name)
+    return lambda text: len(tokenizer.encode(text, add_special_tokens=False).ids)
+
+
+def _load_sentencepiece(tokenizer_name: str) -> TokenCounter:
+    model_path = hf_hub_download(tokenizer_name, "sentencepiece.bpe.model")
+    processor = sentencepiece.SentencePieceProcessor(model_file=model_path)
+    return lambda text: len(processor.encode(text))
+
+
+_LOADERS: dict[str, Callable[[str], TokenCounter]] = {
+    "tiktoken": _load_tiktoken,
+    "huggingface": _load_huggingface,
+    "sentencepiece": _load_sentencepiece,
+}
+
+
+def _get_counter(model_id: str) -> TokenCounter:
     model_info = get_model(model_id)
     tokenizer_type = model_info["tokenizer_type"]
     tokenizer_name = model_info["tokenizer_name"]
+    key = (tokenizer_type, tokenizer_name)
 
-    if tokenizer_type == "tiktoken":
-        encoding = _get_tiktoken_encoding(tokenizer_name, model_id)
-        try:
-            token_ids = encoding.encode(text)
-        except Exception as exc:
-            raise RuntimeError(
-                f"Failed to tokenize text for model '{model_id}' "
-                f"(tokenizer_name='{tokenizer_name}')."
-            ) from exc
-        return [str(token_id) for token_id in token_ids]
+    counter = _COUNTER_CACHE.get(key)
+    if counter is not None:
+        return counter
 
-    if tokenizer_type == "huggingface":
-        tokenizer = _get_hf_tokenizer(tokenizer_name, model_id)
-        try:
-            return tokenizer.tokenize(text)
-        except Exception as exc:
-            raise RuntimeError(
-                f"Failed to tokenize text for model '{model_id}' "
-                f"(tokenizer_name='{tokenizer_name}')."
-            ) from exc
+    loader = _LOADERS.get(tokenizer_type)
+    if loader is None:
+        raise ValueError(
+            f"Unsupported tokenizer_type '{tokenizer_type}' for model '{model_id}'."
+        )
 
-    raise ValueError(
-        f"Unsupported tokenizer_type '{tokenizer_type}' for model '{model_id}'."
-    )
+    with _LOAD_LOCK:
+        counter = _COUNTER_CACHE.get(key)
+        if counter is None:
+            try:
+                counter = loader(tokenizer_name)
+            except Exception as exc:
+                raise RuntimeError(
+                    f"Failed to load tokenizer for model '{model_id}' "
+                    f"(tokenizer_name='{tokenizer_name}')."
+                ) from exc
+            _COUNTER_CACHE[key] = counter
+    return counter
 
 
 def count_tokens(text: str, model_id: str) -> int:
-    return len(tokenize_text(text, model_id))
+    counter = _get_counter(model_id)
+    try:
+        return counter(text)
+    except Exception as exc:
+        raise RuntimeError(f"Failed to tokenize text for model '{model_id}'.") from exc
+
+
+def preload_tokenizers() -> None:
+    """Load every registered tokenizer. Run at image build time to cache the files."""
+    for model in list_models():
+        count_tokens("warm up", model["id"])
+
+
+if __name__ == "__main__":
+    preload_tokenizers()
+    print("All tokenizers downloaded and ready.")

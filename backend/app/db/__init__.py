@@ -1,1 +1,1 @@
-﻿"""Database package for PolyglotBench."""
+"""Database package for PolyglotBench."""

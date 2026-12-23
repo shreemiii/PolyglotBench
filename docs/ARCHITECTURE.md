@@ -7,12 +7,13 @@ PolyglotBench is a full-stack observatory for analyzing tokenization-driven disp
 - FastAPI application with modular route files (`health`, `models`, `analyze`, `compare`, `export`, `leaderboard`, `submissions`)
 - Shared settings module (`app/core/config.py`) for environment-driven config
 - SQLAlchemy persistence layer for saved submissions
+- Shared request validation and safe error responses (`app/api/common.py`)
 - Service layer orchestration:
-  - `tokenizer_service.py` for tokenizer adapters and caching
+  - `tokenizer_service.py` for tokenizer adapters and caching. It uses `tiktoken`, `tokenizers` and `sentencepiece` directly because loading them through `transformers` needs far more memory.
   - `metrics_service.py` for deterministic metrics
   - `analysis_service.py` for reusable analysis pipeline
   - `export_service.py` for JSON/CSV serialization support
-  - `leaderboard_service.py` for curated benchmark aggregation
+  - `leaderboard_service.py` for curated benchmark aggregation, cached after the first complete run
   - `submission_service.py` for persistence and retrieval
 
 ## Frontend Architecture

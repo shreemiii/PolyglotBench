@@ -1,4 +1,4 @@
-﻿const EXAMPLES = [
+const EXAMPLES = [
   {
     label: "English example",
     text: "Artificial intelligence is changing how people build software.",
@@ -12,6 +12,9 @@
     text: "الذكاء الاصطناعي يغير طريقة بناء البرمجيات.",
   },
 ];
+
+// Keep in step with MAX_TEXT_LENGTH in backend/app/core/config.py.
+const MAX_TEXT_LENGTH = 20000;
 
 type TextInputPanelProps = {
   text: string;
@@ -32,13 +35,17 @@ export default function TextInputPanel({
       </p>
       <textarea
         className="text-input"
+        aria-label="Text to analyze"
+        dir="auto"
+        maxLength={MAX_TEXT_LENGTH}
         disabled={disabled}
         value={text}
         onChange={(event) => onTextChange(event.target.value)}
         placeholder="Example: Hello world. नमस्ते दुनिया। مرحبا بالعالم."
       />
-      <div className="input-meta">Character count: {text.length}</div>
-      <div className="example-group" aria-label="Quick multilingual examples">
+      <div className="input-meta">Character count: {text.length.toLocaleString()} of{" "}
+        {MAX_TEXT_LENGTH.toLocaleString()}</div>
+      <div className="example-group" role="group" aria-label="Quick multilingual examples">
         {EXAMPLES.map((example) => (
           <button
             key={example.label}

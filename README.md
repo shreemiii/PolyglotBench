@@ -16,6 +16,8 @@ Public links are provided below for both the interactive observatory and the bac
 - [Launch PolyglotBench](https://polyglot-bench.vercel.app)
 - [Open FastAPI Docs](https://polyglotbench-api.onrender.com/docs)
 
+The API sleeps when nobody is using it. The first visit after a quiet spell can take about a minute, and the dashboard connects by itself once the server is awake.
+
 ## Research Motivation
 Large language models are often expected to work equally well across different languages and writing systems. However, the way text is tokenized can vary significantly from one language to another.
 
@@ -95,7 +97,7 @@ Charts, Exports, Leaderboard
 - SQLAlchemy
 - SQLite/PostgreSQL
 - tiktoken
-- Hugging Face Transformers
+- Hugging Face Tokenizers and SentencePiece
 
 ### Frontend
 - React
@@ -115,8 +117,26 @@ Charts, Exports, Leaderboard
 - `estimated_latency_multiplier`: current proxy equal to token multiplier.
 - `fairness_score`: normalized 0-100 score where lower token inflation yields higher fairness.
 
+### How to read the results
+- Scores compare a tokenizer with the chosen baseline model, not one language with another. The baseline always scores 100.
+- Latency and attention cost are estimates based on token counts. They are not measured.
+- Words are split on spaces, so fertility is not meaningful for languages written without them, such as Chinese and Japanese.
+- The leaderboard uses one sentence in each of 10 languages, so treat it as a demonstration rather than a full benchmark.
+
 ## Quickstart
+You need Python 3.11 or newer, and Node.js 20 or newer. The first analysis downloads the tokenizer files.
+
 ### Backend
+macOS or Linux:
+```bash
+cd backend
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
+
+Windows PowerShell:
 ```powershell
 cd backend
 python -m venv .venv
@@ -126,14 +146,29 @@ uvicorn app.main:app --reload
 ```
 
 ### Frontend
-```powershell
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
+Then open http://localhost:5173.
+
+## Tests
+```bash
+cd backend
+pip install -r requirements-dev.txt
+pytest
+```
+
+```bash
+cd frontend
+npm test
+npm run build
+```
+
 ## Docker Quickstart
-```powershell
+```bash
 docker compose up --build
 ```
 
@@ -173,6 +208,7 @@ polyglotbench/
 │   │   └── tests/
 │   ├── Dockerfile
 │   ├── requirements.txt
+│   ├── requirements-dev.txt
 │   └── README.md
 ├── frontend/
 │   ├── src/
@@ -183,17 +219,18 @@ polyglotbench/
 │   ├── API_EXAMPLES.md
 │   ├── DATABASE.md
 │   ├── DEMO_SCRIPT.md
-│   └── DEPLOYMENT.md
+│   ├── DEPLOYMENT.md
+│   ├── METRICS.md
+│   └── PROJECT_AUDIT.md
 ├── research/
 ├── docker-compose.yml
 └── README.md
 ```
 
 ## Development Status
-MVP complete. Deployment and production hardening in progress.
+The MVP is complete and publicly deployed.
 
 ## Roadmap
-- public deployment
 - PDF reports
 - Alembic migrations
 - richer tokenizer registry
@@ -210,3 +247,5 @@ This project is inspired by the Script Tax research direction on tokenization-dr
 - [docs/DEMO_SCRIPT.md](docs/DEMO_SCRIPT.md)
 - [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md)
 - [docs/DATABASE.md](docs/DATABASE.md)
+- [docs/METRICS.md](docs/METRICS.md)
+- [docs/PROJECT_AUDIT.md](docs/PROJECT_AUDIT.md)

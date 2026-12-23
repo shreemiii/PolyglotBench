@@ -1,4 +1,4 @@
-﻿import {
+import {
   Bar,
   BarChart,
   CartesianGrid,
@@ -25,13 +25,19 @@ type ChartDatum = {
 
 function toChartData(analyses: ModelAnalysis[]): ChartDatum[] {
   return analyses.map((item) => ({
-    model: item.display_name || item.model_id,
+    model: SHORT_NAMES[item.model_id] ?? (item.display_name || item.model_id),
     token_count: item.token_count,
     token_multiplier: item.token_multiplier,
     estimated_latency_multiplier: item.estimated_latency_multiplier,
     fairness_score: item.fairness_score,
   }));
 }
+
+// Full names overlap on the axis, so charts use the common short forms.
+const SHORT_NAMES: Record<string, string> = {
+  "bert-base-multilingual-cased": "mBERT",
+  "xlm-roberta-base": "XLM-R",
+};
 
 function toNumber(value: number | string | undefined): number {
   if (typeof value === "number") {
@@ -62,12 +68,14 @@ export default function ResultsCharts({ analyses }: ResultsChartsProps) {
         <p className="chart-note">Higher bars indicate more tokenizer fragments for the same text.</p>
         <div className="chart-wrap">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 12, right: 10, left: 0, bottom: 42 }}>
+            <BarChart data={data} margin={{ top: 24, right: 10, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#dbe5ec" />
-              <XAxis dataKey="model" angle={-18} textAnchor="end" interval={0} height={56} />
+              <XAxis dataKey="model" interval={0} tick={{ fontSize: 13 }} />
               <YAxis allowDecimals={false} />
               <Tooltip />
-              <Bar dataKey="token_count" fill="#2b7cab" radius={[6, 6, 0, 0]} />
+              <Bar dataKey="token_count" fill="#2b7cab" name="Tokens" radius={[6, 6, 0, 0]}>
+                <LabelList dataKey="token_count" position="top" />
+              </Bar>
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -76,13 +84,13 @@ export default function ResultsCharts({ analyses }: ResultsChartsProps) {
       <article className="chart-card">
         <h4>Token Multiplier and Estimated Latency</h4>
         <p className="chart-note">
-          Estimated latency currently equals token multiplier in this MVP proxy model.
+          Latency is estimated from the token multiplier, not measured.
         </p>
         <div className="chart-wrap">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 12, right: 10, left: 0, bottom: 42 }}>
+            <BarChart data={data} margin={{ top: 24, right: 10, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#dbe5ec" />
-              <XAxis dataKey="model" angle={-18} textAnchor="end" interval={0} height={56} />
+              <XAxis dataKey="model" interval={0} tick={{ fontSize: 13 }} />
               <YAxis />
               <Tooltip formatter={(value) => multiplierLabel(value as number | string | undefined)} />
               <Bar
@@ -104,19 +112,24 @@ export default function ResultsCharts({ analyses }: ResultsChartsProps) {
         </div>
       </article>
 
-      <article className="chart-card chart-card-wide">
+      <article className="chart-card">
         <h4>Fairness Score Comparison</h4>
         <p className="chart-note">
           Higher scores suggest fairer tokenizer efficiency relative to the selected baseline.
         </p>
         <div className="chart-wrap">
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={data} margin={{ top: 12, right: 10, left: 0, bottom: 42 }}>
+            <BarChart data={data} margin={{ top: 24, right: 10, left: 0, bottom: 4 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#dbe5ec" />
-              <XAxis dataKey="model" angle={-18} textAnchor="end" interval={0} height={56} />
+              <XAxis dataKey="model" interval={0} tick={{ fontSize: 13 }} />
               <YAxis domain={[0, 100]} />
               <Tooltip formatter={(value) => scoreLabel(value as number | string | undefined)} />
-              <Bar dataKey="fairness_score" fill="#1f9d6b" radius={[6, 6, 0, 0]} />
+              <Bar
+                dataKey="fairness_score"
+                fill="#1f9d6b"
+                name="Fairness score"
+                radius={[6, 6, 0, 0]}
+              />
             </BarChart>
           </ResponsiveContainer>
         </div>

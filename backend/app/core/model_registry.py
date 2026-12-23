@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from typing import Any
 
@@ -34,7 +34,7 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
         "id": "xlm-roberta-base",
         "display_name": "XLM-RoBERTa Base",
         "provider": "Hugging Face",
-        "tokenizer_type": "huggingface",
+        "tokenizer_type": "sentencepiece",
         "tokenizer_name": "xlm-roberta-base",
         "input_price_per_million_tokens": 0.00,
         "notes": "Open multilingual tokenizer/model checkpoint.",

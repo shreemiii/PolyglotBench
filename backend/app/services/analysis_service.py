@@ -1,4 +1,4 @@
-﻿from app.core.model_registry import get_model
+from app.core.model_registry import get_model
 from app.schemas.analyze import ModelAnalysis
 from app.services.language_service import detect_language
 from app.services.metrics_service import (

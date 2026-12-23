@@ -1,1 +1,1 @@
-﻿"""Test package for backend app."""
+"""Test package for backend app."""
