@@ -18,10 +18,10 @@ PolyglotBench is a full-stack observatory for analyzing tokenization-driven disp
 
 ## Frontend Architecture
 - React + TypeScript + Vite single page
-- `src/data/` loads the counts for 451 languages from static files in `public/data/`, so most of the site works without the API
+- `src/data/` loads the counts for 451 translations from static files in `public/data/`, so most of the site works without the API
 - `src/lib/` holds the logic without any interface: cutting text into tokens, cost, and the layout of the star
 - `src/ui/` holds one component for each section of the page. `Lab.tsx` is the only one that calls the API
-- GPT tokenizers load in the browser on demand. A test compares them with `tiktoken` for every language
+- GPT tokenizers load in the browser on demand. A test compares them with `tiktoken` for every translation
 - `research/build_language_data.py` rebuilds the data files
 
 ## Data Layer

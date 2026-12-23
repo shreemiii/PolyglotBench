@@ -199,7 +199,7 @@ export default function Star({ languages, english, tokenizer, selected, onSelect
       <canvas
         ref={canvas}
         role="img"
-        aria-label={`A star with ${languages.length} rays, one for each language. Longer rays need more tokens than English on ${TOKENIZERS[tokenizer].name}. The table further down holds the same numbers.`}
+        aria-label={`A star with ${languages.length} rays, one for each translation. Longer rays need more tokens than English on ${TOKENIZERS[tokenizer].name}. The table further down holds the same numbers.`}
       />
       <figcaption>
         <strong>{selected.name}</strong>
