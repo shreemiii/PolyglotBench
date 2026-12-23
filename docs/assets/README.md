@@ -1,11 +1,11 @@
-# Screenshots
+# Pictures
 
-These images are used in the main `README.md`:
+Used in the main README.
 
-- `dashboard-overview.png`: the dashboard with results
-- `hindi-analysis.png`: a Hindi sentence compared across all four models
-- `arabic-analysis.png`: an Arabic sentence compared across all four models
-- `leaderboard.png`: the fairness leaderboard and saved analyses
+- `home.jpg`: the star, one ray for each language
+- `split.jpg`: where a tokenizer cuts English and Hindi
+- `cost.jpg`: a workload priced in several languages
+- `progress.jpg`: GPT-4 compared with GPT-4o
+- `languages.jpg`: the table of all languages
+- `lab.jpg`: the live lab
 - `api-docs.png`: the FastAPI documentation page
-
-When the interface changes, run the app locally, retake them, and keep the same file names.

@@ -17,16 +17,12 @@ PolyglotBench is a full-stack observatory for analyzing tokenization-driven disp
   - `submission_service.py` for persistence and retrieval
 
 ## Frontend Architecture
-- React + TypeScript + Vite single-page dashboard
-- API client layer for backend communication
-- Component-driven UI:
-  - input and model selection
-  - summary cards
-  - charts
-  - results tables
-  - leaderboard view
-  - submissions panel
-- Recharts visualizations for model-level comparisons
+- React + TypeScript + Vite single page
+- `src/data/` loads the counts for 451 languages from static files in `public/data/`, so most of the site works without the API
+- `src/lib/` holds the logic without any interface: cutting text into tokens, cost, and the layout of the star
+- `src/ui/` holds one component for each section of the page. `Lab.tsx` is the only one that calls the API
+- GPT tokenizers load in the browser on demand. A test compares them with `tiktoken` for every language
+- `research/build_language_data.py` rebuilds the data files
 
 ## Data Layer
 - Local default: SQLite via `DATABASE_URL=sqlite:///./polyglotbench.db`
