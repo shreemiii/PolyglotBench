@@ -1,5 +1,29 @@
 # PolyglotBench Project Audit
 
+## Status Update: December 23, 2026
+
+The rest of this document is the original audit, kept as a record. Since then:
+
+| # | Finding | Status |
+|---|---|---|
+| 1 | Internal errors shown to clients | Fixed |
+| 2 | No database migrations | Open |
+| 3 | Leaderboard scored failures as 0 | Fixed. Failed models are listed separately |
+| 4 | No request size or rate limits | Text limits added. Rate limiting is open |
+| 5 | Token counting built full token lists | Improved. Token text is no longer built |
+| 6 | Leaderboard recomputed on every request | Fixed. Cached after the first complete run |
+| 7 | Models stored as comma-separated text | Open. Needs migrations first |
+| 8 | Backend README out of date | Fixed |
+| 9 | Garbled Hindi and Arabic in docs | Not present in the current files |
+| 10 | Compose safety defaults | Health checks and restart policy added. The default local password can be overridden |
+| 11 | No frontend tests | API client tests added. Component tests are open |
+| 12 | No PostgreSQL tests | Added to the GitHub Actions workflow |
+| 13 | Duplicated route validation | Fixed |
+| 14 | No API versioning | Open |
+| 15 | Method limits not explained | Added to the README and the metric guide |
+| 16 | Minimal logging | Errors are now logged. Metrics and tracing are open |
+| 17 | Unpinned dependencies | Fixed |
+
 ## Scope Reviewed
 - Backend (`backend/app`, DB layer, services, routes, tests)
 - Frontend (`frontend/src`, API client, UX flow, styles)

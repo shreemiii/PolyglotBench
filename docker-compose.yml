@@ -1,4 +1,4 @@
-version: "3.9"
+name: polyglotbench
 
 services:
   backend:
@@ -7,28 +7,46 @@ services:
       - "8000:8000"
     environment:
       ENVIRONMENT: docker
-      DATABASE_URL: sqlite:///./data/polyglotbench.db
-      # DATABASE_URL: postgresql+psycopg2://polyglotbench:polyglotbench@postgres:5432/polyglotbench
+      DATABASE_URL: ${DATABASE_URL:-sqlite:///./data/polyglotbench.db}
       DEFAULT_BASELINE_MODEL: gpt-4o-mini
       CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000
     volumes:
       - ./backend/data:/app/data
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request as u; u.urlopen('http://localhost:8000/ready', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: unless-stopped
 
   frontend:
     build: ./frontend
     ports:
       - "5173:80"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
+    restart: unless-stopped
 
+  # Optional. Start it with: docker compose --profile postgres up
+  # See docs/DATABASE.md for the DATABASE_URL to use with it.
   postgres:
     image: postgres:16-alpine
+    profiles: ["postgres"]
     environment:
       POSTGRES_DB: polyglotbench
       POSTGRES_USER: polyglotbench
-      POSTGRES_PASSWORD: polyglotbench
+      # For local testing only. Set POSTGRES_PASSWORD to use your own.
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-polyglotbench}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U polyglotbench"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
 
 volumes:
   postgres_data:

@@ -1,4 +1,4 @@
-﻿import csv
+import csv
 import io
 
 from app.schemas.analyze import ModelAnalysis
@@ -19,6 +19,7 @@ def analyses_to_csv(analyses: list[ModelAnalysis]) -> str:
         "estimated_latency_multiplier",
         "input_cost_estimate_usd",
         "fairness_score",
+        "language_detected",
     ]
 
     writer = csv.DictWriter(output, fieldnames=fieldnames)
@@ -39,6 +40,7 @@ def analyses_to_csv(analyses: list[ModelAnalysis]) -> str:
                 "estimated_latency_multiplier": analysis.estimated_latency_multiplier,
                 "input_cost_estimate_usd": analysis.input_cost_estimate_usd,
                 "fairness_score": analysis.fairness_score,
+                "language_detected": analysis.language_detected,
             }
         )
 

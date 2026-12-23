@@ -1,1 +1,1 @@
-﻿"""Core configuration and registries."""
+"""Core configuration and registries."""

@@ -3,10 +3,10 @@
 ## Local Development
 
 ### Backend
-```powershell
+```bash
 cd backend
-python -m venv .venv
-.\.venv\Scripts\Activate.ps1
+python3 -m venv .venv
+source .venv/bin/activate   # Windows: .venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 uvicorn app.main:app --reload
 ```
@@ -16,9 +16,9 @@ Health and readiness checks:
 - `GET /ready` runs a lightweight database connectivity check (`SELECT 1`).
 
 ### Frontend
-```powershell
+```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
@@ -26,7 +26,7 @@ npm run dev
 
 From the project root:
 
-```powershell
+```bash
 docker compose up --build
 ```
 
@@ -37,7 +37,7 @@ Services:
 The backend container stores SQLite data in `./backend/data` using:
 `DATABASE_URL=sqlite:///./data/polyglotbench.db`
 
-An optional `postgres` service is also included for production-style testing.
+An optional `postgres` service is also included. See [DATABASE.md](DATABASE.md).
 
 ## Environment Variables
 
@@ -47,6 +47,8 @@ An optional `postgres` service is also included for production-style testing.
 | `DATABASE_URL` | `sqlite:///./polyglotbench.db` | SQLAlchemy connection string. Docker uses `sqlite:///./data/polyglotbench.db`. |
 | `DEFAULT_BASELINE_MODEL` | `gpt-4o-mini` | Fallback baseline model for fairness comparisons. |
 | `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173,http://localhost:3000` | Comma-separated allowed frontend origins. |
+| `MAX_TEXT_LENGTH` | `20000` | Longest accepted text, in characters. |
+| `MAX_COMPARE_TEXTS` | `50` | Most texts accepted by one `/compare` request. |
 | `VITE_API_BASE_URL` | `http://localhost:8000` | Frontend API base URL. |
 
 `CORS_ORIGINS` is parsed as a comma-separated list. In production, add your deployed frontend domain(s) to this value.
@@ -66,7 +68,10 @@ Recommended split deployment:
 ## Backend Deployment Notes (Render/Fly.io style)
 
 - Build from `backend/Dockerfile`
-- Expose port `8000`
+- The container listens on `$PORT` when the host sets it, otherwise on `8000`
+- The image includes the tokenizer files, so they are not downloaded at run time
+- Runs within 512 MB of memory. A load test of the container peaked at 313 MB
+- For a native Python deployment, use this start command: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
 - Set `DATABASE_URL` and `CORS_ORIGINS` environment variables
 - Mount persistent storage if using SQLite in container environments
 - Use `GET /ready` for readiness checks in platform health probes
@@ -87,7 +92,3 @@ Recommended split deployment:
 ## SQLite Limitation
 
 SQLite is suitable for local development and lightweight deployments. It is not ideal for high-concurrency production workloads.
-
-## Future PostgreSQL Plan
-
-PostgreSQL support is planned for future releases to improve concurrency, durability, and scaling.

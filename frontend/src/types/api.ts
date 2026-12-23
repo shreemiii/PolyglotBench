@@ -1,4 +1,4 @@
-﻿export type ModelInfo = {
+export type ModelInfo = {
   id: string;
   display_name: string;
   provider: string;
@@ -43,14 +43,16 @@ export type AnalyzeResponse = {
 export type LeaderboardRow = {
   rank: number;
   model_id: string;
+  display_name: string;
   average_fairness_score: number;
 };
 
 export type LeaderboardResponse = {
   languages: string[];
   models: string[];
-  baseline_model_id?: string;
+  baseline_model_id: string;
   leaderboard: LeaderboardRow[];
+  unavailable_models: string[];
 };
 
 export type SubmissionResponse = {

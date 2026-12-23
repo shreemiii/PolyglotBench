@@ -1,4 +1,6 @@
-﻿from sqlalchemy.orm import Session
+from datetime import timezone
+
+from sqlalchemy.orm import Session
 
 from app.db.models import AnalysisSubmission
 from app.schemas.analyze import AnalyzeResponse
@@ -15,7 +17,8 @@ def _to_submission_response(record: AnalysisSubmission) -> SubmissionResponse:
         baseline_model_id=record.baseline_model_id,
         min_fairness_score=record.min_fairness_score,
         max_token_multiplier=record.max_token_multiplier,
-        created_at=record.created_at,
+        # Stored as UTC without a zone; label it so browsers convert it correctly.
+        created_at=record.created_at.replace(tzinfo=timezone.utc),
     )
 
 
@@ -51,7 +54,7 @@ def list_recent_submissions(db: Session, limit: int = 20) -> list[SubmissionResp
 
     records = (
         db.query(AnalysisSubmission)
-        .order_by(AnalysisSubmission.created_at.desc())
+        .order_by(AnalysisSubmission.created_at.desc(), AnalysisSubmission.id.desc())
         .limit(safe_limit)
         .all()
     )

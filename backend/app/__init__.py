@@ -1,1 +1,1 @@
-﻿"""PolyglotBench backend package."""
+"""PolyglotBench backend package."""

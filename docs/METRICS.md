@@ -1,4 +1,4 @@
-﻿# Metrics Specification
+# Metrics Specification
 
 ## 1. token_count
 Total number of tokens produced by a tokenizer for the given input.

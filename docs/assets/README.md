@@ -1,15 +1,11 @@
-# Assets and Screenshots
+# Screenshots
 
-Add screenshots to this folder after running the app locally.
+These images are used in the main `README.md`:
 
-Suggested screenshots:
-- `dashboard-placeholder.png` (main dashboard input/results view)
-- `charts-placeholder.png` (chart-focused results section)
-- `leaderboard-placeholder.png` (fairness leaderboard)
-- `submissions-placeholder.png` (recent saved community analyses)
-- `export-placeholder.png` (CSV export flow/result)
+- `dashboard-overview.png`: the dashboard with results
+- `hindi-analysis.png`: a Hindi sentence compared across all four models
+- `arabic-analysis.png`: an Arabic sentence compared across all four models
+- `leaderboard.png`: the fairness leaderboard and saved analyses
+- `api-docs.png`: the FastAPI documentation page
 
-Recommended process:
-1. Run backend and frontend locally.
-2. Capture clear desktop screenshots (and optionally mobile).
-3. Replace placeholder files with real screenshots using the same names, or update links in `README.md`.
+When the interface changes, run the app locally, retake them, and keep the same file names.

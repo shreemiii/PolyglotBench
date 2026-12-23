@@ -1,4 +1,4 @@
-﻿from fastapi import APIRouter
+from fastapi import APIRouter
 
 from app.core.model_registry import list_models
 from app.schemas.models import ModelsResponse

@@ -13,7 +13,7 @@ def get_engine_kwargs(database_url: str) -> dict[str, object]:
     return engine_kwargs
 
 
-engine = create_engine(DATABASE_URL, **get_engine_kwargs(DATABASE_URL))
+engine = create_engine(DATABASE_URL, pool_pre_ping=True, **get_engine_kwargs(DATABASE_URL))
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
 Base = declarative_base()
 

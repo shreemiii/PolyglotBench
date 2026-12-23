@@ -1,3 +1,6 @@
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
@@ -12,10 +15,19 @@ from app.core.config import API_VERSION, PROJECT_NAME, get_cors_origins
 from app.db import models as db_models
 from app.db.database import Base, engine
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    _ = db_models
+    Base.metadata.create_all(bind=engine)
+    yield
+
+
 app = FastAPI(
     title=f"{PROJECT_NAME} API",
     version=API_VERSION,
     description="Backend API for multilingual tokenization fairness analysis.",
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -25,12 +37,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def on_startup() -> None:
-    _ = db_models
-    Base.metadata.create_all(bind=engine)
 
 
 app.include_router(health_router)

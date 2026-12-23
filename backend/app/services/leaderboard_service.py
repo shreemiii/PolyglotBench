@@ -1,6 +1,13 @@
-﻿from app.core.config import DEFAULT_BASELINE_MODEL
+import logging
+from threading import Lock
+
+from app.core.config import DEFAULT_BASELINE_MODEL
 from app.core.model_registry import get_model, list_models
-from app.services.analysis_service import analyze_text_against_models
+from app.schemas.leaderboard import LeaderboardResponse, LeaderboardRow
+from app.services.metrics_service import calculate_fairness_score, calculate_token_multiplier
+from app.services.tokenizer_service import count_tokens
+
+logger = logging.getLogger(__name__)
 
 BENCHMARK_SAMPLES: list[tuple[str, str]] = [
     (
@@ -33,76 +40,84 @@ BENCHMARK_SAMPLES: list[tuple[str, str]] = [
     ),
     (
         "Spanish",
-        "La inteligencia artificial esta cambiando como las personas crean software.",
+        "La inteligencia artificial está cambiando cómo las personas crean software.",
     ),
     (
         "French",
-        "L intelligence artificielle transforme la facon dont les gens creent des logiciels.",
+        "L'intelligence artificielle transforme la façon dont les gens créent des logiciels.",
     ),
     (
         "German",
-        "Kuenstliche Intelligenz veraendert, wie Menschen Software entwickeln.",
+        "Künstliche Intelligenz verändert, wie Menschen Software entwickeln.",
     ),
 ]
 
 
+# The samples are fixed, so a complete result never changes while the server runs.
+_CACHE: dict[str, LeaderboardResponse] = {}
+_CACHE_LOCK = Lock()
+
+
+def _average_fairness(model_id: str, baseline_counts: list[int]) -> float:
+    scores = [
+        calculate_fairness_score(
+            calculate_token_multiplier(count_tokens(text, model_id), baseline_count)
+        )
+        for (_, text), baseline_count in zip(BENCHMARK_SAMPLES, baseline_counts)
+    ]
+    return round(sum(scores) / len(scores), 4)
+
+
+def _build_leaderboard(baseline: str) -> LeaderboardResponse:
+    # If the baseline itself fails there is nothing to compare against, so let it raise.
+    baseline_counts = [count_tokens(text, baseline) for _, text in BENCHMARK_SAMPLES]
+
+    models = list_models()
+    averages: list[tuple[float, dict[str, object]]] = []
+    unavailable: list[str] = []
+    for model in models:
+        try:
+            averages.append((_average_fairness(model["id"], baseline_counts), model))
+        except RuntimeError:
+            # Never score a failure as 0: that would look like a real, terrible result.
+            logger.exception("Leaderboard skipped model %s", model["id"])
+            unavailable.append(model["id"])
+
+    averages.sort(key=lambda item: (-item[0], item[1]["id"]))
+    scores = [score for score, _ in averages]
+    rows = [
+        # Equal scores share a rank (1, 1, 3, ...).
+        LeaderboardRow(
+            rank=scores.index(score) + 1,
+            model_id=model["id"],
+            display_name=model["display_name"],
+            average_fairness_score=score,
+        )
+        for score, model in averages
+    ]
+
+    return LeaderboardResponse(
+        languages=[language for language, _ in BENCHMARK_SAMPLES],
+        models=[model["id"] for model in models],
+        baseline_model_id=baseline,
+        leaderboard=rows,
+        unavailable_models=unavailable,
+    )
+
+
 def generate_fairness_leaderboard(
     baseline_model_id: str | None = None,
-) -> dict[str, object]:
+) -> LeaderboardResponse:
     baseline = baseline_model_id or DEFAULT_BASELINE_MODEL
-
     try:
         get_model(baseline)
     except ValueError as exc:
         raise ValueError(f"Unknown baseline_model_id '{baseline}'.") from exc
 
-    models = list_models()
-    model_ids = [model["id"] for model in models]
-
-    fairness_by_model: dict[str, list[float]] = {model_id: [] for model_id in model_ids}
-
-    for _, sample_text in BENCHMARK_SAMPLES:
-        for model_id in model_ids:
-            try:
-                analysis = analyze_text_against_models(
-                    text=sample_text,
-                    model_ids=[model_id],
-                    baseline_model_id=baseline,
-                )[0]
-                fairness_by_model[model_id].append(analysis.fairness_score)
-            except Exception:
-                fairness_by_model[model_id].append(0.0)
-
-    leaderboard_rows = []
-    for model_id in model_ids:
-        model_scores = fairness_by_model[model_id]
-        average_score = 0.0
-        if model_scores:
-            average_score = round(sum(model_scores) / len(model_scores), 4)
-        leaderboard_rows.append(
-            {
-                "model_id": model_id,
-                "average_fairness_score": average_score,
-            }
-        )
-
-    leaderboard_rows.sort(
-        key=lambda row: (-float(row["average_fairness_score"]), str(row["model_id"]))
-    )
-
-    ranked_rows = []
-    for index, row in enumerate(leaderboard_rows, start=1):
-        ranked_rows.append(
-            {
-                "rank": index,
-                "model_id": row["model_id"],
-                "average_fairness_score": row["average_fairness_score"],
-            }
-        )
-
-    return {
-        "languages": [language for language, _ in BENCHMARK_SAMPLES],
-        "models": model_ids,
-        "baseline_model_id": baseline,
-        "leaderboard": ranked_rows,
-    }
+    with _CACHE_LOCK:
+        cached = _CACHE.get(baseline)
+        if cached is None:
+            cached = _build_leaderboard(baseline)
+            if not cached.unavailable_models:
+                _CACHE[baseline] = cached
+        return cached
