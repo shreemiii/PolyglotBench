@@ -1,46 +1,12 @@
-# Demo Script (2-3 Minutes)
+# Demo Script (2 Minutes)
 
-## 1. Open With the Problem (20-30s)
-- "Multilingual LLMs are often assumed to be neutral across scripts."
-- "In practice, tokenizer behavior can inflate token counts for some languages."
-- "That can increase cost, latency proxy metrics, and reduce equitable access."
-- "PolyglotBench makes these disparities measurable in a live dashboard."
+Open <https://polyglot-bench.vercel.app>. Scroll to the lab once before you start, so its free server has time to wake up.
 
-## 2. English Baseline Walkthrough (30-40s)
-- Paste English text:
-  - `Artificial intelligence is changing how people build software.`
-- Select a few models and keep baseline as `gpt-4o-mini`.
-- Click **Analyze**.
-- Highlight:
-  - token count
-  - fertility
-  - fairness score
+1. **The star (30s).** Every ray is a language, and longer means more tokens than English for the same document. Point at a long ray, then use **Find your language**. Switch from GPT-4o to GPT-4 and watch the rays grow.
+2. **Split (30s).** Pick Hindi and compare the pieces with English. Type a sentence of your own. It is cut in the browser as you type.
+3. **Cost (20s).** Move **Messages a month** and read what another language adds in a year. Mention that the same context window also holds less text.
+4. **Progress (15s).** From GPT-4 to GPT-4o the gap shrank for most languages shown. Dhivehi did not move.
+5. **The trap (15s).** Find Amharic and choose mBERT. The count looks low only because every word was replaced with "unknown".
+6. **Lab (10s).** Press **Compare models**, then download the CSV.
 
-## 3. Multilingual Contrast (40-50s)
-- Replace text with Hindi or Arabic:
-  - Hindi: `कृत्रिम बुद्धिमत्ता सॉफ्टवेयर बनाने के तरीके को बदल रही है।`
-  - Arabic: `الذكاء الاصطناعي يغير طريقة بناء البرمجيات.`
-- Analyze again with the same model set.
-- Compare token multiplier and fairness score against the English run.
-- Explain that higher inflation tends to lower fairness in the current metric design.
-
-## 4. Visual Dashboard (20-30s)
-- Point to charts:
-  - Token count comparison
-  - Token multiplier / estimated latency
-  - Fairness score
-- Mention estimated latency is currently a token-inflation proxy, not live runtime latency.
-
-## 5. Leaderboard + Persistence (30-40s)
-- Click **View Fairness Leaderboard**.
-- Show ranked models by average fairness across curated multilingual benchmark samples.
-- Save current run with **Save this analysis**.
-- Open **Recent Community Analyses** and show the new row.
-
-## 6. Export + Impact Close (20-30s)
-- Export results as CSV.
-- Mention research workflows:
-  - spreadsheet analysis
-  - benchmark tracking
-  - reproducible reporting
-- Close with: "PolyglotBench helps teams spot tokenization-driven disparities earlier and design fairer multilingual AI systems."
+Close with the [paper](https://arxiv.org/abs/2602.11174) this extends.

@@ -1,409 +1,168 @@
-import { lazy, Suspense, useEffect, useMemo, useState } from "react";
-import type { FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 
-import {
-  analyzeText,
-  exportAnalysis,
-  getLeaderboard,
-  getModels,
-  saveSubmissionFromAnalysis,
-} from "./api/client";
-import LeaderboardTable from "./components/LeaderboardTable";
-import MetricCard from "./components/MetricCard";
-import MetricExplainer from "./components/MetricExplainer";
-import ModelSelector from "./components/ModelSelector";
-import ResultsTable from "./components/ResultsTable";
-import SubmissionsPanel from "./components/SubmissionsPanel";
-import TextInputPanel from "./components/TextInputPanel";
-import type {
-  AnalyzeRequest,
-  AnalyzeResponse,
-  LeaderboardResponse,
-  ModelInfo,
-} from "./types/api";
+import { cannotRead, ENGLISH, loadArticleOne, loadLanguages, multiplier, times, TOKENIZERS } from "./data/languages";
+import type { ArticleOne, Language } from "./data/languages";
+import Atlas from "./ui/Atlas";
+import Change from "./ui/Change";
+import Cost from "./ui/Cost";
+import Finder from "./ui/Finder";
+import Lab from "./ui/Lab";
+import Split from "./ui/Split";
+import Star from "./ui/Star";
+import Tokenizers from "./ui/Tokenizers";
 
-// The chart library is large, so load it only when there are results to draw.
-const ResultsCharts = lazy(() => import("./components/ResultsCharts"));
+const PAPER = "https://arxiv.org/abs/2602.11174";
+const CODE = "https://github.com/shreemiii/PolyglotBench";
+const TOUR = ["mya", "hin", "arb", "amh", "tam", "jpn", "ell_monotonic", "kat", "div", "kor", "yor", "tha"];
+const TOUR_MS = 4200;
 
-const DEFAULT_MODEL = "gpt-4o-mini";
-const SLOW_START_MS = 4000;
-
-function chooseDefaultModel(models: ModelInfo[]): string {
-  if (models.some((model) => model.id === DEFAULT_MODEL)) {
-    return DEFAULT_MODEL;
-  }
-  return models[0]?.id ?? "";
+function fromAddress(): { language: string | null; tokenizer: number } {
+  const query = new URLSearchParams(window.location.search);
+  return { language: query.get("language"), tokenizer: Math.max(0, TOKENIZERS.findIndex((t) => t.id === query.get("tokenizer"))) };
 }
 
 export default function App() {
-  const [models, setModels] = useState<ModelInfo[]>([]);
-  const [modelsLoading, setModelsLoading] = useState(true);
-  const [modelsError, setModelsError] = useState<string | null>(null);
-  const [serverWaking, setServerWaking] = useState(false);
-  const [connectAttempt, setConnectAttempt] = useState(0);
-
-  const [text, setText] = useState(
-    "Artificial intelligence is changing how people build software."
-  );
-  const [selectedModelIds, setSelectedModelIds] = useState<string[]>([]);
-  const [baselineModelId, setBaselineModelId] = useState("");
-
-  const [analyzing, setAnalyzing] = useState(false);
-  const [analyzeError, setAnalyzeError] = useState<string | null>(null);
-  const [result, setResult] = useState<AnalyzeResponse | null>(null);
-  // The request behind the results on screen. Saving and exporting use this, so
-  // editing the text afterwards cannot change what gets saved.
-  const [analyzedRequest, setAnalyzedRequest] = useState<AnalyzeRequest | null>(null);
-  const [exporting, setExporting] = useState(false);
-
-  const [savingSubmission, setSavingSubmission] = useState(false);
-  const [submissionSuccess, setSubmissionSuccess] = useState<string | null>(null);
-  const [submissionError, setSubmissionError] = useState<string | null>(null);
-  const [submissionsRefreshKey, setSubmissionsRefreshKey] = useState(0);
-
-  const [showLeaderboard, setShowLeaderboard] = useState(false);
-  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
-  const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
-  const [leaderboard, setLeaderboard] = useState<LeaderboardResponse | null>(null);
+  const start = useRef(fromAddress());
+  const [languages, setLanguages] = useState<Language[] | null>(null);
+  const [articles, setArticles] = useState<ArticleOne | null>(null);
+  const [failed, setFailed] = useState(false);
+  const [tokenizer, setTokenizer] = useState(start.current.tokenizer);
+  const [selected, setSelected] = useState(start.current.language ?? TOUR[0]);
+  const [touring, setTouring] = useState(start.current.language === null);
 
   useEffect(() => {
-    let cancelled = false;
-    const slowTimer = setTimeout(() => setServerWaking(true), SLOW_START_MS);
+    loadLanguages().then(setLanguages, () => setFailed(true));
+    loadArticleOne().then(setArticles, () => undefined);
+  }, []);
 
-    async function loadModels() {
-      setModelsLoading(true);
-      setModelsError(null);
-
-      try {
-        const response = await getModels();
-        if (cancelled) {
-          return;
-        }
-
-        setModels(response.models);
-        const defaultModel = chooseDefaultModel(response.models);
-        setSelectedModelIds(defaultModel ? [defaultModel] : []);
-        setBaselineModelId(defaultModel);
-      } catch (error) {
-        if (!cancelled) {
-          setModelsError(
-            error instanceof Error ? error.message : "Failed to fetch models."
-          );
-        }
-      } finally {
-        clearTimeout(slowTimer);
-        if (!cancelled) {
-          setServerWaking(false);
-          setModelsLoading(false);
-        }
-      }
-    }
-
-    loadModels();
-    return () => {
-      cancelled = true;
-      clearTimeout(slowTimer);
-    };
-  }, [connectAttempt]);
-
-  function toggleModel(modelId: string) {
-    setSelectedModelIds((current) => {
-      if (current.includes(modelId)) {
-        return current.filter((id) => id !== modelId);
-      }
-      return [...current, modelId];
-    });
-  }
-
-  async function handleAnalyze(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-
-    setAnalyzing(true);
-    setAnalyzeError(null);
-    setSubmissionSuccess(null);
-    setSubmissionError(null);
-
-    try {
-      const request: AnalyzeRequest = {
-        text,
-        model_ids: selectedModelIds,
-        baseline_model_id: baselineModelId || null,
-      };
-      const response = await analyzeText(request);
-      setResult(response);
-      setAnalyzedRequest(request);
-    } catch (error) {
-      setAnalyzeError(
-        error instanceof Error ? error.message : "Analyze request failed."
-      );
-      setResult(null);
-      setAnalyzedRequest(null);
-    } finally {
-      setAnalyzing(false);
-    }
-  }
-
-  async function handleSaveAnalysis() {
-    if (!analyzedRequest) {
+  useEffect(() => {
+    if (!touring || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       return;
     }
-    setSavingSubmission(true);
-    setSubmissionSuccess(null);
-    setSubmissionError(null);
+    const timer = setInterval(() => {
+      if (window.scrollY < window.innerHeight * 0.6) {
+        setSelected((current) => TOUR[(TOUR.indexOf(current) + 1) % TOUR.length]);
+      }
+    }, TOUR_MS);
+    return () => clearInterval(timer);
+  }, [touring]);
 
-    try {
-      const response = await saveSubmissionFromAnalysis(analyzedRequest);
-      setSubmissionSuccess(`Saved submission #${response.id}`);
-      setSubmissionsRefreshKey((current) => current + 1);
-    } catch (error) {
-      setSubmissionError(
-        error instanceof Error ? error.message : "Failed to save submission."
-      );
-    } finally {
-      setSavingSubmission(false);
+  useEffect(() => {
+    if (!touring) {
+      const query = new URLSearchParams({ language: selected, tokenizer: TOKENIZERS[tokenizer].id });
+      window.history.replaceState(null, "", `?${query}${window.location.hash}`);
     }
+  }, [touring, selected, tokenizer]);
+
+  const english = useMemo(() => languages?.find((language) => language.id === ENGLISH), [languages]);
+  const language = languages?.find((entry) => entry.id === selected) ?? languages?.find((entry) => entry.id === TOUR[0]);
+  const dearer = useMemo(
+    () => (languages && english ? languages.filter((entry) => entry.tokens[tokenizer] > english.tokens[tokenizer]).length : 0),
+    [languages, english, tokenizer],
+  );
+
+  function choose(next: Language) {
+    setTouring(false);
+    setSelected(next.id);
   }
-
-  async function handleExport(format: "csv" | "json") {
-    if (!analyzedRequest) {
-      return;
-    }
-    setExporting(true);
-    setSubmissionSuccess(null);
-    setSubmissionError(null);
-
-    try {
-      const url = URL.createObjectURL(await exportAnalysis(analyzedRequest, format));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `polyglotbench_export.${format}`;
-      link.click();
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
-    } catch (error) {
-      setSubmissionError(error instanceof Error ? error.message : "Export failed.");
-    } finally {
-      setExporting(false);
-    }
+  function show(next: Language) {
+    choose(next);
+    document.getElementById("split")?.scrollIntoView();
   }
-
-  async function handleLoadLeaderboard() {
-    setShowLeaderboard(true);
-    setLeaderboardLoading(true);
-    setLeaderboardError(null);
-
-    try {
-      const response = await getLeaderboard();
-      setLeaderboard(response);
-    } catch (error) {
-      setLeaderboardError(
-        error instanceof Error ? error.message : "Failed to load leaderboard."
-      );
-      setLeaderboard(null);
-    } finally {
-      setLeaderboardLoading(false);
-    }
+  function switchTokenizer(next: number) {
+    setTouring(false);
+    setTokenizer(next);
   }
-
-  const summary = useMemo(() => {
-    if (!result || result.analyses.length === 0) {
-      return null;
-    }
-
-    const fairnessValues = result.analyses.map((item) => item.fairness_score);
-    const multiplierValues = result.analyses.map((item) => item.token_multiplier);
-
-    return {
-      modelCount: result.analyses.length,
-      baseline: result.baseline_model_id,
-      lowestFairness: Math.min(...fairnessValues),
-      highestMultiplier: Math.max(...multiplierValues),
-      languageDetected: result.analyses[0]?.language_detected ?? "unknown",
-    };
-  }, [result]);
 
   return (
-    <div className="app-shell">
-      <header className="hero">
-        <h1>PolyglotBench</h1>
-        <p className="hero-subtitle">Live Tokenization Fairness Observatory</p>
-        <p className="hero-description">
-          Compare multilingual text across model tokenizers to estimate token inflation,
-          cost, latency, and fairness disparities.
-        </p>
+    <>
+      <a className="skip" href="#split">Skip to content</a>
+      <header className="top">
+        <div className="wrap">
+          <a href="#top" className="brand">
+            <img src="/favicon.svg" alt="" width="30" height="30" /> PolyglotBench
+          </a>
+          <nav aria-label="Sections">
+            <a href="#split">Split</a>
+            <a href="#cost">Cost</a>
+            <a href="#change">Progress</a>
+            <a href="#atlas">Languages</a>
+            <a href="#lab">Lab</a>
+            <a href={PAPER} className="paper-link">Paper</a>
+          </nav>
+        </div>
       </header>
 
-      {modelsLoading && (
-        <div className="status-banner" role="status">
-          {serverWaking
-            ? "Waking up the server. This can take about a minute after a quiet spell."
-            : "Loading models..."}
-        </div>
-      )}
-      {modelsError && (
-        <div className="status-banner error" role="alert">
-          {modelsError}{" "}
-          <button
-            type="button"
-            className="example-button"
-            onClick={() => setConnectAttempt((current) => current + 1)}
-          >
-            Try again
-          </button>
-        </div>
-      )}
-
-      <main className="layout">
-        <form className="control-stack" onSubmit={handleAnalyze}>
-          <TextInputPanel
-            text={text}
-            onTextChange={setText}
-            disabled={modelsLoading || analyzing || savingSubmission}
-          />
-          <ModelSelector
-            models={models}
-            selectedModelIds={selectedModelIds}
-            baselineModelId={baselineModelId}
-            onToggleModel={toggleModel}
-            onBaselineChange={setBaselineModelId}
-            disabled={modelsLoading || analyzing || savingSubmission}
-          />
-          <MetricExplainer />
-          <button
-            className="analyze-button"
-            type="submit"
-            disabled={
-              modelsLoading ||
-              analyzing ||
-              models.length === 0 ||
-              selectedModelIds.length === 0 ||
-              text.trim().length === 0
-            }
-          >
-            {analyzing ? "Analyzing..." : "Analyze Text"}
-          </button>
-          <button
-            className="leaderboard-button"
-            type="button"
-            disabled={modelsLoading || leaderboardLoading}
-            onClick={handleLoadLeaderboard}
-          >
-            {leaderboardLoading ? "Loading Leaderboard..." : "View Fairness Leaderboard"}
-          </button>
-          {analyzeError && <div className="status-banner error">{analyzeError}</div>}
-          {leaderboardError && (
-            <div className="status-banner error">{leaderboardError}</div>
-          )}
-        </form>
-
-        <section className="results-panel">
-          <h2>Results</h2>
-          {!result && (
-            <p className="panel-hint">
-              Run analysis to view model-by-model tokenization metrics.
-            </p>
-          )}
-
-          {summary && (
-            <section className="results-block">
-              <h3>Summary Metrics</h3>
-              <div className="metric-grid">
-                <MetricCard label="Models analyzed" value={String(summary.modelCount)} />
-                <MetricCard label="Baseline model" value={summary.baseline} />
-                <MetricCard
-                  label="Lowest fairness score"
-                  value={`${summary.lowestFairness.toFixed(2)} / 100`}
-                />
-                <MetricCard
-                  label="Highest token multiplier"
-                  value={`${summary.highestMultiplier.toFixed(2)}x`}
-                />
-              </div>
-              <div className="result-actions">
-                <button
-                  type="button"
-                  className="save-analysis-button"
-                  disabled={savingSubmission || analyzing}
-                  onClick={handleSaveAnalysis}
-                >
-                  {savingSubmission ? "Saving..." : "Save this analysis"}
-                </button>
-                <button
-                  type="button"
-                  className="save-analysis-button export-button"
-                  disabled={exporting || analyzing}
-                  onClick={() => handleExport("csv")}
-                >
-                  Download CSV
-                </button>
-                <button
-                  type="button"
-                  className="save-analysis-button export-button"
-                  disabled={exporting || analyzing}
-                  onClick={() => handleExport("json")}
-                >
-                  Download JSON
-                </button>
-              </div>
-              <p className="panel-hint">
-                Saved analyses are public, including the first 120 characters of the text.
+      <main id="top">
+        <section className="hero">
+          <div className="wrap">
+            <div className="words">
+              <h1>Same words, higher price</h1>
+              <p className="intro">
+                AI models read and charge by the token, and most tokenizers were built around English. Here is one document in {languages?.length ?? 451} languages, counted.
               </p>
-              {submissionSuccess && (
-                <div className="status-banner success">{submissionSuccess}</div>
-              )}
-              {submissionError && (
-                <div className="status-banner error">{submissionError}</div>
-              )}
-            </section>
-          )}
-
-          {result && (
-            <section className="results-block">
-              <h3>Visual Comparisons</h3>
-              <div className="language-badge">
-                Language Detected: <strong>{summary?.languageDetected ?? "unknown"}</strong>
-              </div>
-              <Suspense fallback={<p className="panel-hint">Loading charts...</p>}>
-                <ResultsCharts analyses={result.analyses} />
-              </Suspense>
-            </section>
-          )}
-
-          {result && (
-            <section className="results-block">
-              <h3>Detailed Metrics Table</h3>
-              <ResultsTable analyses={result.analyses} />
-            </section>
-          )}
-
-          {showLeaderboard && (
-            <section className="results-block">
-              <h3>Fairness Leaderboard</h3>
-              {leaderboardLoading && (
-                <p className="panel-hint">Computing leaderboard from multilingual benchmarks...</p>
-              )}
-              {leaderboard && (
+              {failed && <p className="notice bad" role="alert">The language data could not load. Please reload the page.</p>}
+              {languages && english && language && (
                 <>
-                  <p className="panel-hint leaderboard-meta">
-                    Languages benchmarked: {leaderboard.languages.join(", ")}
+                  <Finder languages={languages} onPick={choose} label="Find your language" />
+                  <Tokenizers value={tokenizer} onChange={switchTokenizer} />
+                  <p className="fact">
+                    On {TOKENIZERS[tokenizer].name}, <b>{dearer} of {languages.length - 1}</b> other languages need more tokens than English.
+                    {language.id !== ENGLISH &&
+                      (cannotRead(language, tokenizer)
+                        ? ` It cannot read ${language.name}: dashed rays are lost text.`
+                        : ` ${language.name} needs ${times(multiplier(language, english, tokenizer))}.`)}
                   </p>
-                  <LeaderboardTable rows={leaderboard.leaderboard} />
-                  {leaderboard.unavailable_models.length > 0 && (
-                    <p className="panel-hint">
-                      Not ranked because of a temporary error:{" "}
-                      {leaderboard.unavailable_models.join(", ")}
-                    </p>
-                  )}
+                  <blockquote key={language.id} dir={language.rtl ? "rtl" : "ltr"} lang={language.tag}>
+                    {articles?.[language.id]?.text ?? "\u00a0"}
+                  </blockquote>
                 </>
               )}
-            </section>
-          )}
+            </div>
+            {languages && english && language ? (
+              <Star languages={languages} english={english} tokenizer={tokenizer} selected={language} onSelect={choose} />
+            ) : (
+              <div className="star" />
+            )}
+          </div>
+        </section>
 
-          <section className="results-block">
-            <h3>Recent Community Analyses</h3>
-            <SubmissionsPanel refreshKey={submissionsRefreshKey + connectAttempt} />
-          </section>
+        {languages && english && language && (
+          <>
+            <Split languages={languages} english={english} language={language} tokenizer={tokenizer} onLanguage={choose} onTokenizer={switchTokenizer} />
+            <Cost languages={languages} english={english} />
+            <Change languages={languages} english={english} onLanguage={show} />
+            <Atlas languages={languages} english={english} onLanguage={show} />
+          </>
+        )}
+        <Lab />
+
+        <section className="paper" id="method">
+          <div className="wrap method">
+            <div>
+              <h2>From a paper to a tool</h2>
+              <p>
+                PolyglotBench extends <a href={PAPER}>The Script Tax: Measuring Tokenization-Driven Efficiency and Latency Disparities in Multilingual Language Models</a>. The paper measures the gap. This site lets anyone see it in their own language.
+              </p>
+              <p><a className="button dark" href={PAPER}>Read the paper</a> <a className="button dark" href={CODE}>See the code</a></p>
+            </div>
+            <dl>
+              <dt>The text</dt>
+              <dd>The thirty articles of the Universal Declaration of Human Rights, from the Unicode Consortium's collection of translations. Translations differ in length and style, so part of each gap comes from wording.</dd>
+              <dt>The number</dt>
+              <dd>Tokens in a language divided by tokens in English, on the same tokenizer. Token counts are measured. Cost is worked out from them.</dd>
+              <dt>The fairness score</dt>
+              <dd>Used in the lab: 100 divided by a model's tokens relative to the model you compare against, capped at 100.</dd>
+              <dt>The catch</dt>
+              <dd>Older tokenizers replace words they do not know with one "unknown" token. That looks cheap but loses the text, so those languages are marked "can't read it".</dd>
+            </dl>
+          </div>
         </section>
       </main>
-    </div>
+      <footer className="wrap foot">
+        <p>PolyglotBench by Shreem Dixit</p>
+        <p><a href={CODE}>GitHub</a> <a href="https://polyglotbench-api.onrender.com/docs">API</a> <a href={PAPER}>Paper</a></p>
+      </footer>
+    </>
   );
 }
