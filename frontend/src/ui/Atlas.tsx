@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 
-import { cannotRead, csv, multiplier, times, TOKENIZERS } from "../data/languages";
+import { cannotRead, countLanguages, csv, multiplier, times, TOKENIZERS } from "../data/languages";
 import type { Language } from "../data/languages";
 import { download } from "../lib/download";
 import { match } from "./Finder";
@@ -38,8 +38,8 @@ export default function Atlas({ languages, english, onLanguage }: AtlasProps) {
   return (
     <section className="wrap" id="atlas">
       <header className="section-head">
-        <h2>All {languages.length} languages</h2>
-        <p>Tokens for the same thirty articles, compared with English on the same tokenizer. Press a row to see how it splits.</p>
+        <h2>All {countLanguages(languages)} languages</h2>
+        <p>{languages.length} translations, because some languages use two scripts. Tokens for the same thirty articles, compared with English on the same tokenizer. Press a row to see how it splits.</p>
       </header>
       <div className="bar">
         <input type="search" aria-label="Search languages" placeholder="Search languages" value={query} onChange={(event) => { setQuery(event.target.value); setShown(PAGE); }} />

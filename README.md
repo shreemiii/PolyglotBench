@@ -1,10 +1,10 @@
 # PolyglotBench
 
-**Same words, higher price.** AI models read and charge by the token. PolyglotBench counts one document in 451 languages and shows what each language costs.
+**Same words, higher price.** AI models read and charge by the token. PolyglotBench counts one document in 439 languages and shows what each language costs.
 
 ### [Open the live site](https://polyglot-bench.vercel.app)
 
-[![A star with 451 rays, one for each language. Longer rays need more tokens than English](docs/assets/home.jpg)](https://polyglot-bench.vercel.app)
+[![A star with 451 rays, one for each translation. Longer rays need more tokens than English](docs/assets/home.jpg)](https://polyglot-bench.vercel.app)
 
 [API documentation](https://polyglotbench-api.onrender.com/docs) · [Paper: The Script Tax](https://arxiv.org/abs/2602.11174)
 
@@ -21,7 +21,7 @@ The same thirty articles of the Universal Declaration of Human Rights, counted b
 | Amharic | 10.00× | 6.75× | can't read it | 2.08× |
 | Dhivehi | 18.04× | 18.06× | can't read it | can't read it |
 
-- On GPT-4o, 446 of the 450 other languages need more tokens than English.
+- On GPT-4o, 446 of the 450 other translations need more tokens than the English one. There are 451 translations of 439 languages, because 12 are written in two scripts.
 - Newer tokenizers help a lot, but not everyone: Armenian fell from 10.7× to 1.5× between GPT-4 and GPT-4o. Dhivehi did not move.
 - A low count can be a trap. mBERT replaces every Amharic word with "unknown", so it looks cheap while losing the text. The site marks these cases.
 
@@ -39,7 +39,7 @@ A support bot, search tool or tutor pays for every token it reads. With a millio
 - **Find your language** on the star and switch between four tokenizers
 - **See where text splits**, piece by piece, and type your own. GPT tokenizers run in your browser, so nothing is sent
 - **Price a workload** in any language
-- **Search, sort and download** the numbers for all 451 languages
+- **Search, sort and download** the numbers for all 439 languages
 - **Compare models on your own text** in the live lab, with CSV and JSON export, a fairness ranking and a public list of saved results
 
 The lab uses a free server that sleeps when nobody is using it, so its first answer can take about a minute. Everything else works at once.
@@ -67,7 +67,7 @@ This project turns that research direction into a deployed interactive tool wher
 ## Architecture Overview
 ```mermaid
 flowchart LR
-  A[Declaration in 451 languages] --> B[build_language_data.py] --> C[Data files] --> D[React site]
+  A[Declaration in 439 languages] --> B[build_language_data.py] --> C[Data files] --> D[React site]
   E[Your text] --> F[GPT tokenizers in the browser] --> D
   E --> G[FastAPI lab] --> H[(SQLite or PostgreSQL)]
   G --> D

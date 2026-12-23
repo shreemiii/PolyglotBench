@@ -190,14 +190,14 @@ def main():
             continue
         seen.add(key)
         counts, unknown = measure(text)
-        rows.append({"id": item["code"], "tag": item["bcp47"], "name": COMMON.get(item["code"], item["name"]), "common": item["code"] in COMMON, "script": script, "rtl": item["direction"] == "rtl", "words": len(text.split()), "chars": sum(not c.isspace() for c in text), "tokens": counts,
+        rows.append({"id": item["code"], "iso": item["iso6393"], "tag": item["bcp47"], "name": COMMON.get(item["code"], item["name"]), "common": item["code"] in COMMON, "script": script, "rtl": item["direction"] == "rtl", "words": len(text.split()), "chars": sum(not c.isspace() for c in text), "tokens": counts,
                      "unread": [round(u, 3) for u in unknown], "text": first, "split": split(first)})
     rows.sort(key=lambda r: r["name"])
     out.mkdir(parents=True, exist_ok=True)
     index = [{k: v for k, v in r.items() if k not in ("text", "split")} for r in rows]
     write(out / "languages.json", index)
     write(out / "article-one.json", {r["id"]: {"text": r["text"], "split": r["split"]} for r in rows})
-    print(len(rows), "languages,", len({r["script"] for r in rows}), "scripts")
+    print(len({r["iso"] for r in rows}), "languages in", len(rows), "translations,", len({r["script"] for r in rows}), "scripts")
 
 
 def load_index(path):

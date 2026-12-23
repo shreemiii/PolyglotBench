@@ -1,5 +1,8 @@
+/** One translation. Twelve languages have two, in different scripts. */
 export type Language = {
   id: string;
+  /** The language, shared by its translations in different scripts. */
+  iso: string;
   tag: string;
   name: string;
   common: boolean;
@@ -43,6 +46,8 @@ export function loadArticleOne(): Promise<ArticleOne> {
   articleOne ??= load<ArticleOne>("/data/article-one.json");
   return articleOne;
 }
+
+export const countLanguages = (list: Language[]) => new Set(list.map((entry) => entry.iso)).size;
 
 export function multiplier(language: Language, english: Language, tokenizer: number): number {
   return language.tokens[tokenizer] / english.tokens[tokenizer];

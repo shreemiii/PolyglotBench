@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 
 import { describe, expect, it } from "vitest";
 
-import { cannotRead, csv, multiplier } from "../data/languages";
+import { cannotRead, countLanguages, csv, multiplier } from "../data/languages";
 import type { ArticleOne, Language } from "../data/languages";
 import { match } from "../ui/Finder";
 import { monthlyCost, windowInEnglishWords } from "./cost";
@@ -16,6 +16,11 @@ const get = (id: string) => languages.find((language) => language.id === id)!;
 const english = get("eng");
 
 describe("language data", () => {
+  it("counts a language once when it has two scripts", () => {
+    expect(languages.length).toBe(451);
+    expect(countLanguages(languages)).toBe(439);
+  });
+
   it("has one Article 1 for every language, cut into pieces that cover all of it", () => {
     expect(Object.keys(articles).length).toBe(languages.length);
     for (const language of languages) {

@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 
-import { cannotRead, ENGLISH, loadArticleOne, loadLanguages, multiplier, times, TOKENIZERS } from "./data/languages";
+import { cannotRead, countLanguages, ENGLISH, loadArticleOne, loadLanguages, multiplier, times, TOKENIZERS } from "./data/languages";
 import type { ArticleOne, Language } from "./data/languages";
 import Atlas from "./ui/Atlas";
 import Change from "./ui/Change";
@@ -99,7 +99,7 @@ export default function App() {
             <div className="words">
               <h1>Same words, higher price</h1>
               <p className="intro">
-                AI models read and charge by the token, and most tokenizers were built around English. Here is one document in {languages?.length ?? 451} languages, counted.
+                AI models read and charge by the token, and most tokenizers were built around English. Here is one document in {languages ? countLanguages(languages) : 439} languages, counted.
               </p>
               {failed && <p className="notice bad" role="alert">The language data could not load. Please reload the page.</p>}
               {languages && english && language && (
@@ -107,7 +107,7 @@ export default function App() {
                   <Finder languages={languages} onPick={choose} label="Find your language" />
                   <Tokenizers value={tokenizer} onChange={switchTokenizer} />
                   <p className="fact">
-                    On {TOKENIZERS[tokenizer].name}, <b>{dearer} of {languages.length - 1}</b> other languages need more tokens than English.
+                    On {TOKENIZERS[tokenizer].name}, <b>{dearer} of {languages.length - 1}</b> other translations need more tokens than the English one.
                     {language.id !== ENGLISH &&
                       (cannotRead(language, tokenizer)
                         ? ` It cannot read ${language.name}: dashed rays are lost text.`
@@ -148,7 +148,7 @@ export default function App() {
             </div>
             <dl>
               <dt>The text</dt>
-              <dd>The thirty articles of the Universal Declaration of Human Rights, from the Unicode Consortium's collection of translations. Translations differ in length and style, so part of each gap comes from wording.</dd>
+              <dd>The thirty articles of the Universal Declaration of Human Rights, from the Unicode Consortium's collection of translations. Twelve languages appear in two scripts, such as Serbian in Cyrillic and Latin, so there are more translations than languages. Translations differ in length and style, so part of each gap comes from wording.</dd>
               <dt>The number</dt>
               <dd>Tokens in a language divided by tokens in English, on the same tokenizer. Token counts are measured. Cost is worked out from them.</dd>
               <dt>The fairness score</dt>
